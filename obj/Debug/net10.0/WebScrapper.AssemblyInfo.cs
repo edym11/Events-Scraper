@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WebScrapper")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+42e0305c8ca88429e743abcb29922c9e7912de57")]
 [assembly: System.Reflection.AssemblyProductAttribute("WebScrapper")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WebScrapper")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

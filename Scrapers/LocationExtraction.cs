@@ -5,10 +5,10 @@ using System.Text.Json;
 using AngleSharp.Dom;
 using AngleSharp.Dom.Events;
 using AngleSharp.Text;
-using WebScrapper.Models;
+using WebScraper.Models;
 using System.Globalization;
 
-namespace WebScrapper.Scrapers;
+namespace WebScraper.Scrapers;
 
 public class LocationExtraction
 {
@@ -23,11 +23,27 @@ public class LocationExtraction
     public async Task<List<EventModel>> getExactCoordinates(List<EventModel> events)
     {
         foreach(var ev in events){
-            if(ev.location == null || ev.city == null)
+            if (ev.city == null || (ev.location == null && ev.address == null))
             {
                 continue;
             }
-            string request = $"{ev.location}, {ev.city}";
+            string request;
+
+            if (!string.IsNullOrWhiteSpace(ev.address))
+            {
+                if(ev.address.Contains(ev.city, StringComparison.OrdinalIgnoreCase))
+                {
+                    request = ev.address;
+                }
+                else
+                {
+                    request = $"{ev.address}, {ev.city}";
+                }
+            }
+            else
+            {
+                request = $"{ev.location}, {ev.city}";
+            }
 
             if (eventsDictionary.ContainsKey(request))
             {
@@ -48,13 +64,22 @@ public class LocationExtraction
                     string json = await client.GetStringAsync(url);
                     JsonDocument doc = JsonDocument.Parse(json);
 
-                    if(doc.RootElement.GetArrayLength() == 0)
+                    if (doc.RootElement.GetArrayLength() == 0 && !string.IsNullOrWhiteSpace(ev.address) && ev.location != null)
                     {
                         await Task.Delay(1010);
-                        url = "https://nominatim.openstreetmap.org/search?q=" + Uri.EscapeDataString(ev.city) + "&format=jsonv2&limit=1&countrycodes=ro";
+                        url = "https://nominatim.openstreetmap.org/search?q=" + Uri.EscapeDataString($"{ev.location}, {ev.city}") + "&format=jsonv2&limit=1&countrycodes=ro";
                         json = await client.GetStringAsync(url);
                         doc = JsonDocument.Parse(json);
-                    }                    
+                    }
+
+                    // Pune doar locatia orasului, daca celelalte 2 optiuni esueaza 
+                    // if(doc.RootElement.GetArrayLength() == 0)
+                    // {
+                    //     await Task.Delay(1010);
+                    //     url = "https://nominatim.openstreetmap.org/search?q=" + Uri.EscapeDataString(ev.city) + "&format=jsonv2&limit=1&countrycodes=ro";
+                    //     json = await client.GetStringAsync(url);
+                    //     doc = JsonDocument.Parse(json);
+                    // }                    
 
                     if(doc.RootElement.GetArrayLength() > 0)
                     {

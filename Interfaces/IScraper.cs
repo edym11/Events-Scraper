@@ -1,8 +1,8 @@
-using WebScrapper.Models;
+using WebScraper.Models;
 
-namespace WebScrapper.Interfacess;
+namespace WebScraper.Interfaces;
 
-public interface IScrapper
+public interface IScraper
 {
     public Task<List<EventModel>> ScrapeEvents(DateTime startDate, int daysToScrape);
 }

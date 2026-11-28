@@ -2,19 +2,19 @@
 using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
-using WebScrapper.Manager;
-using WebScrapper.Models;
-using WebScrapper.Scrapers;
+using WebScraper.Manager;
+using WebScraper.Models;
+using WebScraper.Scrapers;
 
 
 int daysToScrape = 3;
 DateTime startDate = DateTime.Today;
 
-Scrapper scrapper = new Scrapper(startDate, daysToScrape);
-scrapper.AddSite(new ZileSiNoptiScraper());
-scrapper.AddSite(new IaBiletScraper());
+Scraper scraper = new Scraper(startDate, daysToScrape);
+scraper.AddSite(new ZileSiNoptiScraper());
+scraper.AddSite(new IaBiletScraper());
 
-List<EventModel> scrapedEvents = await scrapper.Loop();
+List<EventModel> scrapedEvents = await scraper.Loop();
 
 LocationExtraction locationExtraction = new LocationExtraction();
 scrapedEvents = await locationExtraction.getExactCoordinates(scrapedEvents);
@@ -28,4 +28,4 @@ string filePath = "events.json";
 
 await System.IO.File.WriteAllTextAsync(filePath, finalJson);
 
-Console.WriteLine(finalJson);
+// Console.WriteLine(finalJson);

@@ -1,15 +1,16 @@
-using WebScrapper.Interfacess;
-using WebScrapper.Models;
+using WebScraper.Interfaces;
+using WebScraper.Models;
 using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 
-namespace WebScrapper.Scrapers;
+namespace WebScraper.Scrapers;
 
-public class ZileSiNoptiScraper : IScrapper
+public class ZileSiNoptiScraper : IScraper
 {
     public async Task<List<EventModel>> ScrapeEvents(DateTime startDate, int daysToScrape)
     {
+        Console.WriteLine("Now from zile si nopti");
         var context = BrowsingContext.New(Configuration.Default.WithDefaultLoader());
 
         var scrapedEvents = new List<EventModel>();
@@ -62,6 +63,7 @@ public class ZileSiNoptiScraper : IScrapper
                             description = description,
                             city = city,
                             time = time,
+                            eventDate = DateOnly.FromDateTime(targetDate),
                             location = location
                         };
                         scrapedEvents.Add(newEvent);
