@@ -3,6 +3,8 @@ using WebScraper.Models;
 using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using System.Text.Json;
+using System.Globalization;
 
 namespace WebScraper.Scrapers;
 
@@ -24,13 +26,15 @@ public class ZileSiNoptiScraper : IScraper
             string siteUrl = $"https://zilesinopti.ro/evenimente-romania/?zi={dateFormated}";
             var documentZileSiNopti = await context.OpenAsync(siteUrl);
 
+            var seen = new HashSet<string>();
+
             var eventCards = documentZileSiNopti.QuerySelectorAll(".kzn-sw-item");
             foreach(var card in eventCards)
             {
-                var title = card.QuerySelector(".kzn-sw-item-titlu a")?.TextContent;
+                var title = card.QuerySelector(".kzn-sw-item-titlu a")?.TextContent.Trim();
                 var city = card.QuerySelector(".kzn-sw-item-textsus")?.TextContent.Trim();
-                var time = card.QuerySelector(".kzn-one-event-date")?.TextContent;
-                var location = card.QuerySelector(".kzn-sw-item-adresa a")?.TextContent;
+                var time = card.QuerySelector(".kzn-one-event-date")?.TextContent.Trim();
+                var location = card.QuerySelector(".kzn-sw-item-adresa a")?.TextContent.Trim();
             
                 if (!string.IsNullOrEmpty(title))
                 {
@@ -47,27 +51,81 @@ public class ZileSiNoptiScraper : IScraper
                     
                     
                     var eventUrl = card.QuerySelector(".kzn-sw-item-titlu a")?.GetAttribute("href");
-                    if (!string.IsNullOrEmpty(eventUrl))
+                    if (!string.IsNullOrEmpty(eventUrl) && seen.Add(eventUrl))
                     {
-                        var document1 = await context.OpenAsync(eventUrl);
-                        
-                        var paragraphs = document1.QuerySelectorAll("#kzn-continut-articol p");
-                        var description = string.Join("\n\n", paragraphs.Select(p => p.TextContent.Trim()));
-                        description = description.Replace("\u00A0", " ");
-
-                        // Console.WriteLine($"Description: {description}");
-
-                        var newEvent = new EventModel
+                        try
                         {
-                            title = title,
-                            description = description,
-                            city = city,
-                            time = time,
-                            eventDate = DateOnly.FromDateTime(targetDate),
-                            location = location
-                        };
-                        scrapedEvents.Add(newEvent);
-                        await Task.Delay(500);
+                            var document1 = await context.OpenAsync(eventUrl);
+                            
+                            var paragraphs = document1.QuerySelectorAll("#kzn-continut-articol p");
+                            var description = string.Join("\n\n", paragraphs.Select(p => p.TextContent.Trim()));
+                            description = description.Replace("\u00A0", " ");
+
+                            // Console.WriteLine($"Description: {description}");
+
+                            var newEvent = new EventModel
+                            {
+                                title = title,
+                                description = description,
+                                city = city,
+                                time = time,
+                                eventDate = DateOnly.FromDateTime(targetDate),
+                                location = location
+                            };
+
+                            foreach(var script in document1.QuerySelectorAll("script[type='application/ld+json']"))
+                            {
+                                try
+                                {
+                                    using var json = JsonDocument.Parse(script.TextContent);
+                                    var root = json.RootElement;
+
+                                    if(!root.TryGetProperty("@graph", out var graph) || graph.ValueKind != JsonValueKind.Array)
+                                    {
+                                        continue;
+                                    }
+
+                                    foreach (var node in graph.EnumerateArray())
+                                    {
+                                        if (!node.TryGetProperty("location", out var locProp))
+                                        {
+                                            continue;
+                                        }
+
+                                        if(locProp.TryGetProperty("address", out var addrProp) 
+                                        && addrProp.TryGetProperty("streetAddress", out var streetProp))
+                                        {
+                                            string? street = streetProp.GetString();
+                                            if (!string.IsNullOrWhiteSpace(street))
+                                            {
+                                                newEvent.address = street.Trim();
+                                            }
+                                        }
+
+                                        if(locProp.TryGetProperty("geo", out var geoProp)
+                                        && geoProp.TryGetProperty("latitude", out var latProp)
+                                        && geoProp.TryGetProperty("longitude", out var lonProp))
+                                        {
+                                            bool okLat = double.TryParse(latProp.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double lat);
+                                            bool okLon = double.TryParse(lonProp.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double lon);
+
+                                            if(okLat && okLon)
+                                            {
+                                                newEvent.latitude = lat;
+                                                newEvent.longitude = lon;
+                                            }
+                                        }
+                                    }
+                                }
+                                catch {}
+                            }
+                            scrapedEvents.Add(newEvent);
+                            await Task.Delay(500);
+                        }
+                        catch(Exception ex)
+                        {
+                            Console.WriteLine($"Encountered exception: {ex.Message}");
+                        }
                     }
                     // var description = card.QuerySelector("kzn-continut-articol")?.TextContent;
                     // Console.WriteLine($"Description: {description}");

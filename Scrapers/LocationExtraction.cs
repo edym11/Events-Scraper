@@ -23,6 +23,10 @@ public class LocationExtraction
     public async Task<List<EventModel>> getExactCoordinates(List<EventModel> events)
     {
         foreach(var ev in events){
+            if(ev.latitude != 0 || ev.longitude != 0)
+            {
+                continue;
+            }
             if (ev.city == null || (ev.location == null && ev.address == null))
             {
                 continue;
