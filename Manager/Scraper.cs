@@ -5,7 +5,6 @@ namespace WebScraper.Manager;
 
 public class Scraper
 {
-    bool IsFinished = false;
     DateTime dateTime; 
     int daysToScrape;
     Queue<IScraper> scrapers = [];
@@ -27,7 +26,6 @@ public class Scraper
             List<EventModel> list = await scraper.ScrapeEvents(dateTime, daysToScrape);
             eventModels.AddRange(list);
         } 
-        IsFinished = true;
         return eventModels;
     }
 }

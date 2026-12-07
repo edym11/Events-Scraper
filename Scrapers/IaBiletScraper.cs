@@ -43,7 +43,8 @@ public class IaBiletScraper : IScraper
         const int maxPages = 15;
         for (int page = 1; page <= maxPages; page++)
         {
-            var response = await http.GetAsync($"{BaseUrl}/bilete-in-cluj-napoca/?filtersSubmitted=1&sort=soonest&date_from={rangeStart:yyyy-MM-dd}&date_to={rangeEnd.AddDays(-1):yyyy-MM-dd}&page={page}");
+            // var response = await http.GetAsync($"{BaseUrl}/bilete-in-cluj-napoca/?filtersSubmitted=1&sort=soonest&date_from={rangeStart:yyyy-MM-dd}&date_to={rangeEnd.AddDays(-1):yyyy-MM-dd}&page={page}");
+            var response = await http.GetAsync($"{BaseUrl}/cauta/?filtersSubmitted=1&sort=soonest&date_from={rangeStart:yyyy-MM-dd}&date_to={rangeEnd.AddDays(-1):yyyy-MM-dd}&page={page}");
             if (!response.IsSuccessStatusCode)
             {
                 Console.WriteLine($"IaBilet: {response.StatusCode}");
@@ -137,7 +138,8 @@ public class IaBiletScraper : IScraper
         }
 
         string? venue = null;
-        string city = "Cluj-Napoca";
+        // string city = "Cluj-Napoca";
+        string? city = null;
         var venueLinks = item.QuerySelectorAll(".location a.venue");
 
         if (venueLinks.Length > 0)
@@ -251,17 +253,26 @@ public class IaBiletScraper : IScraper
                     }
                 }
 
-                if(root.TryGetProperty("location", out var locProp) 
-                && locProp.TryGetProperty("address", out var addrProp)
-                && addrProp.TryGetProperty("streetAddress", out var streetProp))
+                if(root.TryGetProperty("location", out var locProp) && locProp.TryGetProperty("address", out var addrProp))
                 {
-                    string? street = streetProp.GetString();
-                    if (!string.IsNullOrWhiteSpace(street))
+                    if(addrProp.TryGetProperty("streetAddress", out var streetProp))
                     {
-                        ev.address = street.Trim();    
+                        string? street = streetProp.GetString();
+                        if (!string.IsNullOrWhiteSpace(street))
+                        {
+                            ev.address = street.Trim();    
+                        }
+                    }
+                    if (addrProp.TryGetProperty("addressLocality", out var cityProp))
+                    {
+                        string? locality = cityProp.GetString();
+                        if (!string.IsNullOrWhiteSpace(locality))
+                        {
+                            ev.city = locality.Trim();
+                        }
                     }
                 }
-
+                
                 if (root.TryGetProperty("description", out var descProp))
                 {
                     string? rawDesc = descProp.GetString();

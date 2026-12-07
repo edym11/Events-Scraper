@@ -13,6 +13,8 @@ DateTime startDate = DateTime.Today;
 Scraper scraper = new Scraper(startDate, daysToScrape);
 scraper.AddSite(new ZileSiNoptiScraper());
 scraper.AddSite(new IaBiletScraper());
+scraper.AddSite(new AmBiletScraper());
+scraper.AddSite(new EntertixScraper());
 
 List<EventModel> scrapedEvents = await scraper.Loop();
 
