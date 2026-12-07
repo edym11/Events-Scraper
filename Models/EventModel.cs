@@ -10,7 +10,7 @@ public class EventModel
     public string? time {get; set;}
     public DateOnly? eventDate {get; set;}
     public string? location {get; set;}
-    public string? address {get; set;}
+    [JsonIgnore] public string? address {get; set;}
     public double latitude {get; set;}
     public double longitude {get; set;}
     
