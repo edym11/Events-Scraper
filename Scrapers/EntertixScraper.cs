@@ -93,7 +93,7 @@ public class EntertixScraper : IScraper
             DateTime? evEnd = null;
             string? time = null;
             string? venue = null;
-            string city = "Cluj-Napoca";
+            string? city = null;
 
             foreach (var row in detailDoc.QuerySelectorAll(".epmenurow"))
             {
